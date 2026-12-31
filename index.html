@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>New Year Quest 2027</title>
+<style>
+:root{--g:#ffd166;--c:#4de8ff;--v:#9b6bff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{overflow-x:hidden;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#2a1a66,#0a1033 45%,#02030c) fixed;color:#eef1ff;font:16px/1.5 "Trebuchet MS",system-ui,sans-serif;text-align:center}
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#fx.top{z-index:4}
+main{position:relative;z-index:1;max-width:480px;margin:auto;padding:calc(60px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom));animation:in .4s}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.12)}}
+h1{overflow-wrap:anywhere;font:900 clamp(28px,9vw,52px)/1.05 Impact,"Arial Black",sans-serif;background:linear-gradient(100deg,var(--g),#fff,var(--c),var(--v),var(--g));background-size:300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite,pop .8s;filter:drop-shadow(0 0 14px #9b6bff99)}
+@keyframes shine{to{background-position:300%}}
+h2{font-size:25px;margin:6px 0 12px;color:var(--g)}
+p{margin:10px 0}small{color:#aab4e6}
+.card{background:#ffffff0f;border:1px solid #ffffff26;border-radius:22px;padding:16px;margin:12px 0;backdrop-filter:blur(10px)}
+button{font:700 16px inherit;font-family:inherit;color:#fff;background:linear-gradient(120deg,#6a3df0,#1677d9);border:1px solid #8fdcff66;border-radius:16px;padding:13px 16px;margin:5px 0;width:100%;box-shadow:0 0 16px #6a3df066;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.96)}button:disabled{opacity:.45}
+.gold{background:linear-gradient(120deg,#ffb000,#ffe08a);color:#1b1035}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.grid button{margin:0;min-height:82px}
+input{width:100%;font:16px inherit;padding:12px;border-radius:12px;border:1px solid #ffffff44;background:#050a24;color:#fff;margin:4px 0 10px}
+label{display:block;text-align:left}
+.bar{height:10px;border-radius:9px;background:#ffffff1c;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--c),var(--g))}
+.nav{position:fixed;top:env(safe-area-inset-top);left:0;right:0;display:flex;justify-content:space-between;padding:9px max(14px,env(safe-area-inset-right)) 9px max(14px,env(safe-area-inset-left));z-index:3}
+.nav button{width:auto;margin:0;padding:7px 14px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));z-index:5;pointer-events:none}
+#toast div{background:#1c1250;border:2px solid var(--g);border-radius:16px;padding:12px;margin-top:8px;animation:pop .5s}
+.big{font-size:74px;animation:pop .6s}
+.off{filter:grayscale(1);opacity:.45}
+#play{width:100%;height:58vh;border-radius:20px;background:#050a24aa;border:1px solid #ffffff33;touch-action:none}
+#wheel{width:min(86vw,340px);transition:transform 4.5s cubic-bezier(.12,.7,.1,1)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<canvas id="fx"></canvas>
+<div class="nav"><button id="back" hidden>← Back</button><span></span><button id="mute">🔊</button></div>
+<main id="app"></main><div id="toast"></div>
+<script>
+"use strict";
+const KEY="nyq2027",fresh=()=>({xp:0,name:"",got:{},done:{},goals:["","","","",""],dream:"",saved:false,best:0,mute:false});
+let S=fresh();try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+S=Object.assign(fresh(),S);for(const k of ["got","done"])if(!S[k]||typeof S[k]!="object")S[k]={};
+S.goals=fresh().goals.map((v,i)=>String((Array.isArray(S.goals)&&S.goals[i])||""));S.xp=Math.max(0,+S.xp||0);S.best=+S.best||0;S.name=String(S.name||"").slice(0,20);
+let warned;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=1;setTimeout(()=>toast("This browser is not saving progress"),0)}}};
+const today=()=>new Date().toDateString(),RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function once(k,n){if(S.done[k])return false;S.done[k]=1;xp(n);check();return true}
+const $=s=>document.querySelector(s),app=$("#app"),rnd=a=>a[Math.random()*a.length|0];
+let timers=[],run=0;
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+const every=(f,ms)=>timers.push(setInterval(f,ms));
+
+/* ---------- Sound (Web Audio) ---------- */
+let AC,touched=false;addEventListener("pointerdown",()=>touched=true,{capture:true});addEventListener("keydown",()=>touched=true,{capture:true});
+function tone(...notes){if(S.mute||!AC&&!touched)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();
+notes.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.11;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.26)})}catch(e){}}
+const win=()=>tone(523,659,784,1047);
+
+/* ---------- Stars and fireworks ---------- */
+const fx=$("#fx"),X=fx.getContext("2d");let W,H,P=[];
+const size=()=>{W=fx.width=innerWidth;H=fx.height=innerHeight};size();onresize=size;
+const stars=Array.from({length:90},()=>[Math.random(),Math.random(),Math.random()*1.6+.3]);
+function burst(x=Math.random()*W,y=H*(.12+Math.random()*.4)){if(RM||P.length>400)return;const c=rnd(["#ffd166","#4de8ff","#9b6bff","#ff6fae"]);for(let i=0;i<46;i++){const a=i/46*7,v=1+Math.random()*3.5;P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:60,c})}}
+function show(n){for(let i=0;i<n;i++)later(()=>{burst();tone(180+Math.random()*200)},i*450)}
+(function draw(t){X.clearRect(0,0,W,H);X.fillStyle="#fff";
+for(const s of stars){X.globalAlpha=.35+.35*Math.sin(t/600+s[0]*30);X.fillRect(s[0]*W,(s[1]*H+(RM?0:t*s[2]/120))%H,s[2],s[2])}
+P=P.filter(p=>p.l-->0);for(const p of P){p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.vx*=.98;X.globalAlpha=p.l/60;X.fillStyle=p.c;X.fillRect(p.x,p.y,3,3)}
+X.globalAlpha=1;requestAnimationFrame(draw)})(0);
+
+/* ---------- XP and achievements ---------- */
+const A={dreamer:["🌠","Dreamer","Pick a personal dream",50],goal:["🎯","Goal Setter","Save your 2027 goals",80],planner:["🗓️","Smart Planner","Finish the planning challenge",80],never:["🔥","Never Give Up","Win the flame challenge",100],memory:["🧠","Memory Master","Clear 3 memory rounds",120],champ:["🏆","Champion 2027","Complete every major activity",300]};
+const MAJOR=["dreamer","goal","planner","never","memory","catch","future","gift"];
+const count=()=>MAJOR.filter(k=>S.got[k]||S.done[k]).length;
+function toast(m){const d=document.createElement("div");d.textContent=m;$("#toast").append(d);setTimeout(()=>d.remove(),3000)}
+function xp(n){S.xp+=n;save();toast(`+${n} XP`)}
+function unlock(k){if(S.got[k])return;S.got[k]=1;const a=A[k];xp(a[3]);toast(`${a[0]} Achievement unlocked: ${a[1]}`);win();burst();check()}
+function check(){if(count()==MAJOR.length&&!S.got.champ){unlock("champ");toast(`✨ ${S.name||"Friend"}, your final celebration is unlocked`)}}
+
+/* ---------- Navigation ---------- */
+let page="intro";
+function go(p){if(p=="final"&&!S.got.champ)p="menu";timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[];P=[];run++;page=p;$("#back").hidden=p=="menu"||p=="intro";fx.className=p=="final"?"top":"";app.innerHTML="";app.style.animation="none";app.offsetWidth;app.style.animation="";scrollTo(0,0);PAGES[p]()}
+const html=h=>app.innerHTML=h;
+const btn=(p,t,cls="")=>`<button class="${cls}" data-go="${p}">${t}</button>`;
+const on=(sel,f)=>app.querySelectorAll(sel).forEach((e,i)=>e.onclick=()=>f(e,i));
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tone(440);if(b.dataset.go)go(b.dataset.go)});
+const back=()=>go(["catch","future","memory","wheel"].includes(page)?"games":["dream","plan","flame"].includes(page)?"challenges":"menu");
+$("#back").onclick=back;
+history.pushState(0,"");addEventListener("popstate",()=>{if(page!="menu"&&page!="intro"){history.pushState(0,"");back()}});
+const muteIcon=()=>$("#mute").textContent=S.mute?"🔇":"🔊";muteIcon();
+$("#mute").onclick=()=>{S.mute=!S.mute;save();muteIcon()};
+
+const QUOTES=["Your future is created by what you do today.","Small steps create big changes.","Don't wait for the perfect moment. Create it.","Every new year is another opportunity to grow.","Progress beats perfection.","Start before you feel ready.","One good habit can change your whole year.","You are allowed to begin again."];
+const Q=["What is your biggest dream?","What new skill do you want to learn?","What do you want to achieve in 2027?","What habit do you want to improve?","What is your first step?"];
+const mission=()=>`MY 2027 MISSION 🚀\n`+["Dream","Skill","Goal","Habit","First step"].map((l,i)=>`${l}: ${S.goals[i]||"-"}`).join("\n")+"\n\nNew Year Quest 2027 by Suraj Singh";
+
+function card(){const c=document.createElement("canvas");c.width=1080;c.height=1350;const x=c.getContext("2d"),g=x.createLinearGradient(0,0,1080,1350);g.addColorStop(0,"#27146b");g.addColorStop(1,"#030516");x.fillStyle=g;x.fillRect(0,0,1080,1350);x.strokeStyle="#ffd166";x.lineWidth=8;x.strokeRect(30,30,1020,1290);x.textAlign="center";x.fillStyle="#ffd166";x.font="bold 76px sans-serif";x.fillText("MY 2027 MISSION",540,135);if(S.name){x.fillStyle="#fff";x.font="40px sans-serif";x.fillText(S.name,540,195)}let y=265;
+["My dream","Skill to learn","2027 goal","Habit to improve","First step"].forEach((l,i)=>{x.fillStyle="#4de8ff";x.font="bold 36px sans-serif";x.fillText(l,540,y);x.fillStyle="#fff";x.font="34px sans-serif";wrap(x,S.goals[i]||"-",940).slice(0,3).forEach(t=>x.fillText(t,540,y+=44));y+=80});
+x.fillStyle="#ffd166";x.font="30px sans-serif";x.fillText("New Year Quest 2027 by Suraj Singh",540,1290);return c}
+function wrap(x,t,max){const out=[""];for(const w of t.split(/\s+/)){let l=out[out.length-1],n=l?l+" "+w:w;if(x.measureText(n).width<=max){out[out.length-1]=n;continue}if(l)out.push("");for(const ch of Array.from(w)){const i=out.length-1;if(x.measureText(out[i]+ch).width>max)out.push(ch);else out[i]+=ch}}return out}
+function download(){const u=card().toDataURL(),a=document.createElement("a");a.href=u;a.download="My_2027_Mission.png";document.body.append(a);a.click();a.remove();
+let im=$("#prev");if(!im){im=new Image();im.id="prev";im.alt="Mission card";im.style.width="100%";app.append(im)}im.src=u;toast("If no download starts, long-press the card to save it")}
+const wa=t=>{const u="https://wa.me/?text="+encodeURIComponent(t);if(!navigator.onLine)return toast("You are offline. Connect to share.");const w=window.open(u,"_blank");if(w)w.opener=null;else location.href=u};
+function share(text,files){const d=files?{text,files}:{text};if(navigator.share&&(!files||navigator.canShare&&navigator.canShare(d)))navigator.share(d).catch(e=>{if(e.name!="AbortError")wa(text)});
+else{if(files){download();toast("Attach the saved card in WhatsApp")}wa(text)}}
+function shareCard(){const b=atob(card().toDataURL().split(",")[1]);share(mission(),[new File([Uint8Array.from(b,c=>c.charCodeAt(0))],"My_2027_Mission.png",{type:"image/png"})])}
+const greet=()=>share(`Happy New Year 2027! 🎆 May this year bring you new dreams and the courage to build them.${S.name?" With love, "+S.name:""}`);
+const PAGES={
+intro(){html(`<div id="n" class="big" style="margin-top:30vh">3</div>`);const n=$("#n");
+[2,1,"✨"].forEach((v,i)=>later(()=>{n.textContent=v;n.style.animation="none";n.offsetWidth;n.style.animation="";tone(400+i*150)},(i+1)*800));
+later(()=>{html(`<p style="margin-top:8vh">A special digital gift<br><b style="color:var(--g)">Created by Suraj Singh</b></p><h1>HAPPY<br>NEW YEAR<br>2027</h1><p>A New Beginning. A New Adventure.</p><p><small>A NEW YEAR. A NEW MISSION. A NEW YOU.</small></p>${btn("menu","Start your journey","gold")}`);win();show(8);every(()=>burst(),1400)},3200)},
+
+menu(){const n=count();html(`<h1>NEW YEAR QUEST 2027</h1><p id="hi"></p><input id="nm" aria-label="Nickname" maxlength="20" placeholder="Your nickname (optional)">
+<div class="card"><b>⭐ ${S.xp} XP</b>, level ${1+(S.xp/250|0)}<p><small>${n} of ${MAJOR.length} activities done</small></p><div class="bar"><i style="width:${n/MAJOR.length*100}%"></i></div><p style="font-size:26px">${Object.keys(A).map(k=>`<span class="${S.got[k]?"":"off"}">${A[k][0]}</span>`).join(" ")}</p></div>
+<div class="grid">${btn("challenges","⚔️<br>New Year Challenges")+btn("games","🎮<br>Mini Games")+btn("goals","📝<br>My 2027 Goals")+btn("room","🏅<br>Achievement Room")+btn("gift","🎁<br>Mystery Gift")+btn("zone","💡<br>Motivation Zone")}</div>
+${S.got.champ?btn("final","🎆 Final celebration","gold"):"<p><small>🔒 Finish all activities to unlock the final celebration</small></p>"}<button id="gr">💌 Share a New Year greeting</button>`);$("#gr").onclick=greet;
+const hi=()=>$("#hi").textContent=`Welcome${S.xp?" back":""}, ${S.name||"Adventurer"}! Your quest awaits.`;hi();$("#nm").value=S.name;$("#nm").oninput=e=>{S.name=e.target.value;save();hi()}},
+
+challenges(){html(`<h2>New Year Challenges</h2>${btn("dream",(S.got.dreamer?"✅":"🌠")+" Choose your dream")+btn("plan",(S.got.planner?"✅":"🗓️")+" Plan your first week")+btn("flame",(S.got.never?"✅":"🔥")+" Keep the flame alive")}`)},
+
+dream(){const d=["Build my own business","Master a new skill","Get fit and healthy","Excel in studies or career","Make my family proud","Travel and explore"];html(`<h2>Which dream is yours?</h2>${d.map(x=>`<button>${x}</button>`).join("")}<p id="r">${S.dream?"Current dream: "+S.dream:""}</p>`);on("button",(b,i)=>{S.dream=d[i];if(!S.goals[0])S.goals[0]=d[i];save();$("#r").textContent="Dream locked in: "+d[i]+" 🌠";unlock("dreamer")})},
+
+plan(){const t=["Write down one clear goal","Block 30 minutes for it daily","Remove one distraction","Tell someone who will cheer you on","Review progress on Sunday","Sleep on time"];html(`<h2>Plan your first week</h2><p>Pick exactly 3 actions you will really do.</p>${t.map(x=>`<label class="card"><input type="checkbox" style="width:auto;margin-right:9px">${x}</label>`).join("")}<button class="gold" id="ok">Lock my plan</button>`);$("#ok").onclick=()=>{if(app.querySelectorAll(":checked").length!=3)return toast("Choose exactly 3 actions");toast("Plan locked. Now do it!");unlock("planner")}},
+
+flame(){html(`<h2>Keep the flame alive</h2><p>Tap 40 times in 10 seconds. Missed it? Try again, that is the point.</p><div class="big">🔥</div><p id="s">0 / 40</p><button class="gold" id="t">Tap to start</button>`);let n=0,end=0,id;const b=$("#t"),s=$("#s");
+b.onclick=()=>{if(!end){n=0;end=Date.now()+10000;id=setInterval(()=>{const left=end-Date.now();if(left>0)return b.textContent=`Tap! ${Math.ceil(left/1000)}s`;clearInterval(id);end=0;b.disabled=true;b.textContent="Time's up";toast(`${n} taps. Go again!`);later(()=>{b.disabled=false;b.textContent="Try again"},1200)},100);timers.push(id);b.textContent="Tap! 10s"}
+if(Date.now()>end)return;s.textContent=`${++n} / 40`;if(n==40){clearInterval(id);b.disabled=true;b.textContent="Flame secured!";unlock("never")}}},
+
+games(){html(`<h2>Mini Games</h2>${btn("catch","🌟 Catch Your Dreams")+btn("future","🔀 Choose Your Future")+btn("memory","🧠 Memory Challenge")+btn("wheel","🎡 Lucky Wheel")}`)},
+
+catch(){html(`<h2>Catch Your Dreams</h2><div id="info" class="card"><p>Tap ⭐ for 10 points and 💎 for 30. Avoid ☁️ (−15). Score 50 in 30 seconds to complete it.</p><p>Best score: ${S.best}</p><button class="gold" id="st">Start game</button></div><p id="hud" aria-live="polite"></p><canvas id="play" hidden></canvas>`);
+$("#st").onclick=()=>{$("#info").hidden=true;const c=$("#play");c.hidden=false;const x=c.getContext("2d"),me=run;let cw=0,ch=0,el=0;const fit=()=>{if(cw==c.clientWidth&&ch==c.clientHeight)return;cw=c.clientWidth;ch=c.clientHeight;const d=Math.min(2,devicePixelRatio||1);c.width=cw*d;c.height=ch*d;x.setTransform(d,0,0,d,0,0);o.forEach(s=>s.x=Math.min(s.x,cw-30))};let o=[],score=0,last=performance.now(),spawn=0;fit();
+c.onpointerdown=e=>{const r=c.getBoundingClientRect(),px=e.clientX-r.left-c.clientLeft,py=e.clientY-r.top-c.clientTop;let i=-1,m=40;o.forEach((s,j)=>{const d=Math.hypot(s.x-px,s.y-py);if(d<m){m=d;i=j}});if(i<0)return;const s=o.splice(i,1)[0];score=Math.max(0,score+s.p);tone(s.p>0?880:150)};
+(function loop(now){if(me!=run)return;const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;el+=dt;fit();
+if(el>=30){S.best=Math.max(S.best,score);save();if(score>=50)once("catch",60);win();c.hidden=true;$("#info").hidden=false;$("#info").innerHTML=`<h2>Time's up!</h2><p>Score ${score}, best ${S.best}</p>${btn("catch","Play again","gold")}`;return}
+if((spawn-=dt)<=0){spawn=.6-el/90;const r=Math.random(),k=r<.25?["☁️",-15]:r<.33?["💎",30]:["⭐",10];o.push({x:30+Math.random()*(cw-60),y:-20,v:110+el*7+Math.random()*60,e:k[0],p:k[1]})}
+x.clearRect(0,0,cw,ch);x.font="38px sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillStyle="#fff";o=o.filter(s=>(s.y+=s.v*dt)<ch+30);o.forEach(s=>x.fillText(s.e,s.x,s.y));
+$("#hud").textContent=`Score ${score} · Time ${Math.ceil(30-el)}s`;requestAnimationFrame(loop)})(last)}},
+
+future(){const R=[["Give Up","Try Again","Every attempt teaches you something quitting never will."],["Waste Time","Learn Something","20 minutes a day adds up to over 100 hours a year."],["Fear","Confidence","Confidence grows after you act, not before."],["Procrastinate","Take Action","Start small. Momentum does the rest."],["Stop Dreaming","Start Building","A dream becomes real one brick at a time."]];let i=0,score=0;
+const step=()=>{if(i==R.length){html(`<div class="big">🚀</div><h2>${score} of 5 future-building choices</h2><p>Every day gives you this choice again.</p>${btn("future","Play again","gold")}`);once("future",60);return}
+const [bad,good,why]=R[i],pair=Math.random()<.5?[bad,good]:[good,bad];html(`<h2>Choose your future</h2><p>${i+1} of 5: which path do you take?</p>${pair.map(t=>`<button>${t}</button>`).join("")}<div id="r"></div>`);
+on("button",b=>{const ok=b.textContent==good;if(ok)score++;app.querySelectorAll("button").forEach(x=>x.disabled=true);$("#r").innerHTML=`<div class="card"><b>${ok?"Great choice!":"Think again: "+good+" wins."}</b><p>${why}</p></div><button class="gold" id="nx">Continue</button>`;$("#nx").onclick=()=>{i++;step()}})};step()},
+
+memory(){const I=["🚀","⭐","💎","🔥"];let round=1,score=0,seq=[],pos=0;
+html(`<h2>Memory Challenge</h2><p>Watch the symbols, then repeat them in order. Clear 3 rounds to win.</p><div id="see" class="big">👀</div><p id="s"></p><div class="grid">${I.map(x=>`<button class="k" style="font-size:36px" disabled>${x}</button>`).join("")}</div><button class="gold" id="st">Start</button>`);
+const keys=app.querySelectorAll(".k"),see=$("#see"),lock=v=>keys.forEach(k=>k.disabled=v);
+function play(){lock(true);$("#st").hidden=true;pos=0;seq=Array.from({length:round+2},()=>rnd(I));$("#s").textContent=`Round ${round}, score ${score}`;see.textContent="👀";seq.forEach((v,i)=>{later(()=>{see.textContent=v;tone(500)},600+i*800);later(()=>see.textContent="·",1150+i*800)});later(()=>{see.textContent="❓";lock(false)},700+seq.length*800)}
+$("#st").onclick=()=>{round=1;score=0;play()};
+on(".k",k=>{if(k.textContent!=seq[pos]){lock(true);see.textContent="💥";$("#s").textContent=`Game over. Score ${score}. It was ${seq.join(" ")}`;$("#st").hidden=false;$("#st").textContent="Restart";return}
+see.textContent=k.textContent;tone(600);score+=10;if(++pos<seq.length)return;lock(true);see.textContent="🎉";win();if(round==3){unlock("memory");show(4);$("#s").textContent=`Victory, ${S.name||"champion"}! All 3 rounds cleared. Score ${score}`;see.textContent="🏆";$("#st").hidden=false;$("#st").textContent="Play again";return}round++;later(play,1200)})},
+
+wheel(){const L=["50 XP","100 XP","Badge","Lucky Star","Message","Mystery"],C=["#6a3df0","#1677d9","#b9378f","#c98a00","#12867f","#3c2a8c"];
+html(`<h2>Lucky Wheel</h2><div style="font-size:30px">🔻</div><canvas id="wheel" width="400" height="400"></canvas><p id="r" aria-live="polite">One rewarded spin each day.</p><button class="gold" id="sp">Spin the wheel</button>`);
+const w=$("#wheel"),x=w.getContext("2d");L.forEach((t,i)=>{x.save();x.translate(200,200);x.rotate(i*Math.PI/3-Math.PI/2);x.fillStyle=C[i];x.beginPath();x.moveTo(0,0);x.arc(0,0,196,0,Math.PI/3);x.fill();x.rotate(Math.PI/6);x.fillStyle="#fff";x.font="bold 25px sans-serif";x.textAlign="right";x.fillText(t,180,9);x.restore()});
+const sp=$("#sp");const used=()=>S.spin&&S.spin.day==today()&&S.spin.paid;if(used()){sp.disabled=true;sp.textContent="Come back tomorrow"}
+sp.onclick=()=>{if(sp.disabled||used())return;sp.disabled=true;if(!S.spin||S.spin.day!=today()){S.spin={day:today(),i:Math.random()*6|0};save()}const i=S.spin.i;w.style.transform=`rotate(${2160-(i*60+30)}deg)`;for(let t=0;t<20;t++)later(()=>tone(600),t*t*11);
+later(()=>{S.spin.paid=true;let m;if(i<2){xp(50*(i+1));m=`You won ${L[i]}!`}else if(i==2){S.badge=1;xp(60);m="🌠 Dreamer Badge added to your Achievement Room!"}else if(i==3){xp(77);m="🌟 Lucky Star! 2027 is on your side."}else if(i==4){save();m="💌 "+rnd(QUOTES)}else{const n=rnd([25,150,200]);xp(n);m=`Mystery reward: ${n} XP!`}$("#r").textContent=m;sp.textContent="Come back tomorrow";win();burst()},RM?100:4600)}},
+
+goals(){html(`<h2>My 2027 Goal Planner</h2>${Q.map(q=>`<label>${q}<input class="q" maxlength="90"></label>`).join("")}<button class="gold" id="sv">Save my goals</button><div id="res"></div>`);
+const result=()=>{$("#res").innerHTML=`<div class="card"><h2>MY 2027 MISSION</h2><p id="m" style="white-space:pre-line;text-align:left"></p></div><button id="dl">Download mission card</button><button id="sc">Share mission card</button><button id="wat">Share on WhatsApp</button>`;$("#m").textContent=mission();$("#dl").onclick=download;$("#wat").onclick=()=>wa(mission());$("#sc").onclick=shareCard};
+app.querySelectorAll(".q").forEach((e,i)=>{e.value=S.goals[i];e.oninput=()=>{S.goals[i]=e.value;save();if($("#m"))$("#m").textContent=mission()}});
+$("#sv").onclick=()=>{if(S.goals.some(g=>!g.trim()))return toast("Answer all five questions first");S.saved=true;save();unlock("goal");result()};if(S.saved)result()},
+
+room(){html(`<h2>Achievement Room</h2><p>${S.xp} XP</p>${S.badge?"<p>🌠 Lucky wheel Dreamer Badge</p>":""}${Object.entries(A).map(([k,a])=>`<div class="card"><div style="font-size:42px" class="${S.got[k]?"":"off"}">${a[0]}</div><b>${a[1]}</b><br><small>${a[2]}</small><p>${S.got[k]?"✅ Unlocked":"🔒 Locked"}, ${a[3]} XP</p></div>`).join("")}<button id="rs">Reset all progress</button>`);
+let sure;$("#rs").onclick=e=>{if(!sure){sure=1;e.target.textContent="Tap again to erase everything";return}const m=S.mute;S=fresh();S.mute=m;save();go("menu")}},
+
+gift(){html(`<h2>Mystery Gift</h2><div id="box" class="big" style="font-size:130px">🎁</div><div id="r"><p>Something is waiting inside.</p></div><button class="gold" id="op">Open the gift</button>`);
+const op=$("#op");if(S.gift==today()){op.disabled=true;op.textContent="Come back tomorrow"}
+op.onclick=e=>{if(op.disabled||S.gift==today())return;const b=$("#box");op.disabled=true;tone(200,300,400,500);b.animate([{transform:"rotate(-14deg)"},{transform:"rotate(14deg)"},{transform:"rotate(0) scale(1.2)"}],{duration:300,iterations:3});
+later(()=>{b.textContent=rnd(["🎉","💝","🌟","🏵️"]);$("#r").innerHTML=`<div class="card"><p>${rnd(QUOTES.concat("Something wonderful is on its way to you.","Your effort this year will surprise you.","Be proud: you showed up today."))}</p></div>`;S.gift=today();save();op.textContent="Come back tomorrow";win();show(3);const n=25+(Math.random()*76|0);if(!once("gift",n))xp(n)},950)}},
+
+zone(){html(`<h2>Motivation Zone</h2><div class="card" style="min-height:190px;display:flex;align-items:center;justify-content:center"><p id="q" style="font-size:27px;font-weight:700"></p></div><button class="gold" id="nq">New quote</button>`);let last,id;
+const next=()=>{let q;do q=rnd(QUOTES);while(q==last);last=q;clearInterval(id);const p=$("#q"),a=q.split(" ");p.textContent="";let i=0;id=setInterval(()=>{p.textContent+=(i?" ":"")+a[i];if(++i==a.length)clearInterval(id)},140);timers.push(id)};$("#nq").onclick=next;next()},
+
+final(){html(`<div class="big">🏆</div><h1>CONGRATULATIONS!</h1><p id="who" style="font-size:24px"></p><h2>YOU ARE READY FOR 2027.</h2><div class="card"><p><b>${S.xp} XP</b></p><p>${Object.keys(A).filter(k=>S.got[k]).map(k=>A[k][0]+" "+A[k][1]).join("<br>")}</p><p>${count()} of ${MAJOR.length} activities completed</p><p><small>${["Dream selected","Goals saved","Week planned","Flame challenge","Memory game","Catch Your Dreams","Choose Your Future","Mystery Gift"].map(t=>"✅ "+t).join("<br>")}</small></p></div><div class="card"><p id="m" style="white-space:pre-line"></p></div><h2>Make this year count!</h2><p>With best wishes,<br><b style="color:var(--g)">SURAJ SINGH</b></p><button class="gold" id="sh">Share my achievement</button><button id="sc">Share mission card</button><button id="gr">Share a New Year greeting</button>${btn("menu","Back to menu")}`);
+$("#who").textContent=S.name||"Adventurer";$("#sc").onclick=shareCard;$("#gr").onclick=greet;$("#m").textContent=mission();$("#sh").onclick=()=>share(`I'm ready for 2027! ${S.xp} XP in New Year Quest 2027 by Suraj Singh 🎆`);win();show(10);every(()=>burst(),700)}
+};
+check();
+go("intro");
+</script></body></html>
